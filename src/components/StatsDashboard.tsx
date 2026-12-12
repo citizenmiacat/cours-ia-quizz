@@ -248,63 +248,6 @@ export function StatsDashboard({
           </div>
         </section>
 
-        {/* Clicked Links & Shares */}
-        <section className="admin-section" aria-labelledby="links-section-title">
-          <h2 id="links-section-title" className="admin-section__title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <MousePointerClick size={19} aria-hidden="true" />
-              {ui.statsLinksTitle}
-            </span>
-            <span className="meta-chip" style={{ marginLeft: 'auto', fontSize: '0.82rem' }}>
-              {ui.statsLinksClicksCount(linkClickStats.totalCount)}
-            </span>
-          </h2>
-          <p className="admin-section__subtitle">{ui.statsLinksSub}</p>
-
-          <div className="accuracy-list">
-            {linkClickStats.items.map((item) => {
-              const widthPct =
-                item.count > 0 ? Math.max(6, Math.round((item.count / linkClickStats.maxCount) * 100)) : 0;
-              return (
-                <div key={item.key} className="accuracy-row">
-                  <div className="accuracy-row__top">
-                    <div style={{ flex: 1, minWidth: 220 }}>
-                      <span className="accuracy-code">
-                        {item.category === 'resource'
-                          ? ui.statsLinkCategoryResource
-                          : ui.statsLinkCategoryShare}
-                      </span>
-                      <strong style={{ fontSize: '0.94rem' }}>{ui.statsLinkLabels[item.key]}</strong>
-                      {item.domainHint && (
-                        <span
-                          style={{
-                            marginLeft: 8,
-                            fontSize: '0.8rem',
-                            color: 'var(--text-muted)',
-                          }}
-                        >
-                          ({item.domainHint})
-                        </span>
-                      )}
-                    </div>
-
-                    <strong style={{ fontSize: '0.95rem', whiteSpace: 'nowrap' }}>
-                      {ui.statsLinksClicksCount(item.count)}
-                    </strong>
-                  </div>
-
-                  <div className="accuracy-bar-track" aria-hidden="true">
-                    <div
-                      className="accuracy-bar-fill"
-                      style={{ width: `${widthPct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
         {/* Per-Question Accuracy */}
         <section className="admin-section" aria-labelledby="accuracy-section-title">
           <h2 id="accuracy-section-title" className="admin-section__title">
@@ -460,6 +403,63 @@ export function StatsDashboard({
                 })}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        {/* Clicked Links & Shares */}
+        <section className="admin-section" aria-labelledby="links-section-title">
+          <h2 id="links-section-title" className="admin-section__title">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <MousePointerClick size={19} aria-hidden="true" />
+              {ui.statsLinksTitle}
+            </span>
+            <span className="meta-chip" style={{ marginLeft: 'auto', fontSize: '0.82rem' }}>
+              {ui.statsLinksClicksCount(linkClickStats.totalCount)}
+            </span>
+          </h2>
+          <p className="admin-section__subtitle">{ui.statsLinksSub}</p>
+
+          <div className="accuracy-list">
+            {linkClickStats.items.map((item) => {
+              const widthPct =
+                item.count > 0 ? Math.max(6, Math.round((item.count / linkClickStats.maxCount) * 100)) : 0;
+              return (
+                <div key={item.key} className="accuracy-row">
+                  <div className="accuracy-row__top">
+                    <div style={{ flex: 1, minWidth: 220 }}>
+                      <span className="accuracy-code">
+                        {item.category === 'resource'
+                          ? ui.statsLinkCategoryResource
+                          : ui.statsLinkCategoryShare}
+                      </span>
+                      <strong style={{ fontSize: '0.94rem' }}>{ui.statsLinkLabels[item.key]}</strong>
+                      {item.domainHint && (
+                        <span
+                          style={{
+                            marginLeft: 8,
+                            fontSize: '0.8rem',
+                            color: 'var(--text-muted)',
+                          }}
+                        >
+                          ({item.domainHint})
+                        </span>
+                      )}
+                    </div>
+
+                    <strong style={{ fontSize: '0.95rem', whiteSpace: 'nowrap' }}>
+                      {ui.statsLinksClicksCount(item.count)}
+                    </strong>
+                  </div>
+
+                  <div className="accuracy-bar-track" aria-hidden="true">
+                    <div
+                      className="accuracy-bar-fill"
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       </main>
