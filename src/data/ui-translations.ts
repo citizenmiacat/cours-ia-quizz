@@ -1,4 +1,4 @@
-import type { Language } from '@/types/questionnaire';
+import type { Language, TrackedLinkKey } from '@/types/questionnaire';
 
 export interface UiStrings {
   brandName: string;
@@ -89,6 +89,12 @@ export interface UiStrings {
   statsColDetail: string;
   statsShow: string;
   statsHide: string;
+  statsLinksTitle: string;
+  statsLinksSub: string;
+  statsLinksClicksCount: (n: number) => string;
+  statsLinkCategoryResource: string;
+  statsLinkCategoryShare: string;
+  statsLinkLabels: Record<TrackedLinkKey, string>;
 }
 
 export const LANGUAGE_NAMES: Record<Language, { code: string; native: string }> = {
@@ -145,7 +151,7 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     shareEmailSubject: (title) => `Questionnaire à découvrir : ${title}`,
     commentTitle: 'Une question ou un commentaire ?',
     commentSubtitle:
-      'Votre message est envoyé uniquement par e-mail à la formatrice (hello@milieme.ch) et n’est jamais visible par les autres participants.',
+      'Votre message est envoyé uniquement en privé à la formatrice et n’est jamais visible par les autres participants.',
     commentPlaceholder: 'Écrivez ici une question, une remarque ou un sujet que vous aimeriez approfondir…',
     commentSubmit: 'Envoyer anonymement',
     commentSubmitting: 'Envoi en cours…',
@@ -194,6 +200,20 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     statsColDetail: 'Détail',
     statsShow: 'Voir',
     statsHide: 'Masquer',
+    statsLinksTitle: 'Liens et partages cliqués',
+    statsLinksSub:
+      'Suivi 100 % anonyme des clics sur les ressources utiles et les boutons de partage.',
+    statsLinksClicksCount: (n) => (n === 1 ? '1 clic' : `${n} clics`),
+    statsLinkCategoryResource: 'Ressource',
+    statsLinkCategoryShare: 'Partage',
+    statsLinkLabels: {
+      rts_article: 'Article RTS — 5 outils IA contre les arnaques (Q3A)',
+      ofcs_guide: 'Guide OFCS — Que faire en cas de compte piraté',
+      upcge_site: 'UPCGe — Prochains cours (upcge.ch)',
+      share_email: 'Partage par e-mail',
+      share_whatsapp: 'Partage via WhatsApp',
+      share_copy_link: 'Partage — Copier le lien',
+    },
   },
   en: {
     brandName: 'AI Course — Quizzes',
@@ -241,7 +261,7 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     shareEmailSubject: (title) => `Helpful questionnaire to try: ${title}`,
     commentTitle: 'Have a question or comment?',
     commentSubtitle:
-      'Your message is sent privately by e-mail to the instructor (hello@milieme.ch) and is never visible to other participants.',
+      'Your message is sent privately to the instructor and is never visible to other participants.',
     commentPlaceholder: 'Write a question, feedback, or a topic you would like to explore next…',
     commentSubmit: 'Send anonymously',
     commentSubmitting: 'Sending…',
@@ -290,6 +310,20 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     statsColDetail: 'Details',
     statsShow: 'Show',
     statsHide: 'Hide',
+    statsLinksTitle: 'Clicked Links & Shares',
+    statsLinksSub:
+      '100% anonymous click counts for external resource links and share buttons.',
+    statsLinksClicksCount: (n) => (n === 1 ? '1 click' : `${n} clicks`),
+    statsLinkCategoryResource: 'Resource',
+    statsLinkCategoryShare: 'Share',
+    statsLinkLabels: {
+      rts_article: 'RTS article — 5 AI tools to spot scams (Q3A)',
+      ofcs_guide: 'NCSC / OFCS guide — What to do if hacked',
+      upcge_site: 'UPCGe — Upcoming courses (upcge.ch)',
+      share_email: 'Share by e-mail',
+      share_whatsapp: 'Share via WhatsApp',
+      share_copy_link: 'Share — Copy link',
+    },
   },
   es: {
     brandName: 'Curso IA — Cuestionarios',
@@ -337,7 +371,7 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     shareEmailSubject: (title) => `Cuestionario recomendado: ${title}`,
     commentTitle: '¿Tienes una pregunta o comentario?',
     commentSubtitle:
-      'Tu mensaje se envía en privado por correo electrónico (hello@milieme.ch) y nunca es visible para otros participantes.',
+      'Tu mensaje se envía únicamente en privado a la formadora y nunca es visible para otros participantes.',
     commentPlaceholder: 'Escribe aquí una pregunta, un comentario o un tema que te gustaría ver…',
     commentSubmit: 'Enviar de forma anónima',
     commentSubmitting: 'Enviando…',
@@ -386,6 +420,20 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     statsColDetail: 'Detalle',
     statsShow: 'Ver',
     statsHide: 'Ocultar',
+    statsLinksTitle: 'Enlaces y compartidos',
+    statsLinksSub:
+      'Recuento 100 % anónimo de clics en los recursos externos y botones de compartir.',
+    statsLinksClicksCount: (n) => (n === 1 ? '1 clic' : `${n} clics`),
+    statsLinkCategoryResource: 'Recurso',
+    statsLinkCategoryShare: 'Compartir',
+    statsLinkLabels: {
+      rts_article: 'Artículo RTS — 5 herramientas IA contra estafas (Q3A)',
+      ofcs_guide: 'Guía OFCS — Qué hacer si tu cuenta fue pirateada',
+      upcge_site: 'UPCGe — Próximos cursos (upcge.ch)',
+      share_email: 'Compartir por correo electrónico',
+      share_whatsapp: 'Compartir por WhatsApp',
+      share_copy_link: 'Compartir — Copiar enlace',
+    },
   },
   it: {
     brandName: 'Corso IA — Quiz',
@@ -433,7 +481,7 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     shareEmailSubject: (title) => `Questionario consigliato: ${title}`,
     commentTitle: 'Hai una domanda o un commento?',
     commentSubtitle:
-      'Il tuo messaggio viene inviato in privato via e-mail (hello@milieme.ch) e non è mai visibile agli altri partecipanti.',
+      'Il tuo messaggio viene inviato solo in privato alla formatrice e non è mai visibile agli altri partecipanti.',
     commentPlaceholder: 'Scrivi qui una domanda, un commento o un argomento che vorresti approfondire…',
     commentSubmit: 'Invia in modo anonimo',
     commentSubmitting: 'Invio in corso…',
@@ -482,5 +530,19 @@ export const UI_TRANSLATIONS: Record<Language, UiStrings> = {
     statsColDetail: 'Dettaglio',
     statsShow: 'Vedi',
     statsHide: 'Nascondi',
+    statsLinksTitle: 'Link e condivisioni cliccati',
+    statsLinksSub:
+      'Conteggio anonimo al 100% dei clic sulle risorse esterne e sui pulsanti di condivisione.',
+    statsLinksClicksCount: (n) => `${n} clic`,
+    statsLinkCategoryResource: 'Risorsa',
+    statsLinkCategoryShare: 'Condivisione',
+    statsLinkLabels: {
+      rts_article: 'Articolo RTS — 5 strumenti IA contro le truffe (Q3A)',
+      ofcs_guide: 'Guida NCSC / OFCS — Cosa fare in caso di account violato',
+      upcge_site: 'UPCGe — Prossimi corsi (upcge.ch)',
+      share_email: 'Condividi via e-mail',
+      share_whatsapp: 'Condividi via WhatsApp',
+      share_copy_link: 'Condividi — Copia il link',
+    },
   },
 };

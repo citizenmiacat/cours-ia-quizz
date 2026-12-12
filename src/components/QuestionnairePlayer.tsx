@@ -14,7 +14,6 @@ import {
   ExternalLink,
   Globe,
   HelpCircle,
-  Lock,
   Mail,
   MessageCircle,
   MessageSquarePlus,
@@ -30,7 +29,7 @@ import { TopBar } from '@/components/TopBar';
 import { SiteFooter } from '@/components/SiteFooter';
 import { useLanguage } from '@/components/LanguageProvider';
 import { LANGUAGE_NAMES, UI_TRANSLATIONS } from '@/data/ui-translations';
-import type { Language, Questionnaire } from '@/types/questionnaire';
+import type { Language, Questionnaire, TrackedLinkKey } from '@/types/questionnaire';
 
 interface QuestionnairePlayerProps {
   questionnaire: Questionnaire;
@@ -205,7 +204,33 @@ export function QuestionnairePlayer({
     }
   };
 
+  const trackLinkClick = (linkKey: TrackedLinkKey, linkUrl: string) => {
+    try {
+      const payload = JSON.stringify({
+        questionnaireSlug: questionnaire.slug,
+        linkKey,
+        linkUrl,
+        language,
+      });
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        const blob = new Blob([payload], { type: 'application/json' });
+        if (navigator.sendBeacon('/api/link-clicks', blob)) {
+          return;
+        }
+      }
+      void fetch('/api/link-clicks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      });
+    } catch {
+      // Never block link navigation if analytics fails
+    }
+  };
+
   const handleCopyLink = async () => {
+    trackLinkClick('share_copy_link', shareUrl);
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
@@ -221,10 +246,47 @@ export function QuestionnairePlayer({
     ui.shareEmailSubject(meta.title)
   )}&body=${encodeURIComponent(shareText)}`;
 
-  // SVG Ring math
-  const ringRadius = 46;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringDashOffset = ringCircumference * (1 - scorePercent / 100);
+  // Score wheel color progression: Red -> Orange -> Yellow -> Green
+  const scoreDeg = Math.max(0, Math.min(360, (score / Math.max(totalQuestions, 1)) * 360));
+  const ringStops: Array<{ deg: number; rgb: [number, number, number] }> = [
+    { deg: 0, rgb: [220, 38, 38] }, // Red (#dc2626)
+    { deg: 105, rgb: [249, 115, 22] }, // Orange (#f97316)
+    { deg: 205, rgb: [234, 179, 8] }, // Yellow (#eab308)
+    { deg: 300, rgb: [22, 163, 74] }, // Green (#16a34a)
+    { deg: 360, rgb: [21, 128, 61] }, // Deep Green (#15803d)
+  ];
+
+  const getColorAtDeg = (deg: number): string => {
+    for (let i = 0; i < ringStops.length - 1; i++) {
+      const a = ringStops[i];
+      const b = ringStops[i + 1];
+      if (deg >= a.deg && deg <= b.deg) {
+        const t = b.deg === a.deg ? 0 : (deg - a.deg) / (b.deg - a.deg);
+        const r = Math.round(a.rgb[0] + (b.rgb[0] - a.rgb[0]) * t);
+        const g = Math.round(a.rgb[1] + (b.rgb[1] - a.rgb[1]) * t);
+        const bl = Math.round(a.rgb[2] + (b.rgb[2] - a.rgb[2]) * t);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+    }
+    return 'rgb(22, 163, 74)';
+  };
+
+  const endCapColor = getColorAtDeg(scoreDeg);
+  const scoreConicBackground = (() => {
+    if (scoreDeg <= 0) return 'none';
+    const activeStops = ringStops
+      .filter((s) => s.deg < scoreDeg)
+      .map((s) => `rgb(${s.rgb[0]}, ${s.rgb[1]}, ${s.rgb[2]}) ${s.deg}deg`);
+    activeStops.push(`${endCapColor} ${scoreDeg.toFixed(2)}deg`);
+    if (scoreDeg < 360) {
+      activeStops.push(`transparent ${scoreDeg.toFixed(2)}deg 360deg`);
+    }
+    return `conic-gradient(from 0deg, ${activeStops.join(', ')})`;
+  })();
+
+  const endAngleRad = (scoreDeg * Math.PI) / 180;
+  const endCapLeft = 56 + 46 * Math.sin(endAngleRad) - 5;
+  const endCapTop = 56 - 46 * Math.cos(endAngleRad) - 5;
 
   return (
     <div className="page-shell">
@@ -429,6 +491,7 @@ export function QuestionnairePlayer({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="external-resource-link"
+                        onClick={() => trackLinkClick('rts_article', link.url)}
                       >
                         <ExternalLink size={15} aria-hidden="true" />
                         <span>{link.label}</span>
@@ -438,11 +501,6 @@ export function QuestionnairePlayer({
                 )}
 
                 <div className="explanation-panel__footer">
-                  <span className="locked-note">
-                    <Lock size={14} aria-hidden="true" />
-                    <span>{ui.lockedHint}</span>
-                  </span>
-
                   <button
                     type="button"
                     id="next-question-button"
@@ -522,6 +580,7 @@ export function QuestionnairePlayer({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="external-resource-link"
+                onClick={() => trackLinkClick('ofcs_guide', meta.ofcsGuide.linkUrl)}
               >
                 <ExternalLink size={15} aria-hidden="true" />
                 <span>{meta.ofcsGuide.linkLabel}</span>
@@ -542,6 +601,7 @@ export function QuestionnairePlayer({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="external-resource-link"
+                onClick={() => trackLinkClick('upcge_site', meta.announcement.linkUrl)}
               >
                 <ExternalLink size={15} aria-hidden="true" />
                 <span>{meta.announcement.linkLabel}</span>
@@ -624,28 +684,34 @@ export function QuestionnairePlayer({
 
               <div className="score-hero-top">
                 <div className="score-ring-wrap" aria-label={`${score} / ${totalQuestions}`}>
-                  <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true">
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="var(--border-subtle)"
-                      strokeWidth="10"
-                    />
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="var(--accent-primary)"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringDashOffset}
-                      transform="rotate(-90 56 56)"
-                    />
-                  </svg>
+                  <div className="score-ring-track" aria-hidden="true" />
+                  {scoreDeg > 0 && (
+                    <>
+                      <div
+                        className="score-ring-arc"
+                        aria-hidden="true"
+                        style={{ background: scoreConicBackground }}
+                      />
+                      {scoreDeg < 360 && (
+                        <>
+                          <div
+                            className="score-ring-cap"
+                            aria-hidden="true"
+                            style={{ left: 51, top: 5, backgroundColor: '#dc2626' }}
+                          />
+                          <div
+                            className="score-ring-cap"
+                            aria-hidden="true"
+                            style={{
+                              left: `${endCapLeft.toFixed(2)}px`,
+                              top: `${endCapTop.toFixed(2)}px`,
+                              backgroundColor: endCapColor,
+                            }}
+                          />
+                        </>
+                      )}
+                    </>
+                  )}
                   <div className="score-ring-value">
                     <strong>
                       {score}/{totalQuestions}
@@ -702,6 +768,7 @@ export function QuestionnairePlayer({
                       href={emailHref}
                       className="btn-secondary"
                       id="share-email-link"
+                      onClick={() => trackLinkClick('share_email', 'mailto:')}
                     >
                       <Mail size={16} aria-hidden="true" />
                       <span>{ui.shareEmail}</span>
@@ -713,6 +780,7 @@ export function QuestionnairePlayer({
                       rel="noopener noreferrer"
                       className="btn-secondary"
                       id="share-whatsapp-link"
+                      onClick={() => trackLinkClick('share_whatsapp', 'https://wa.me/')}
                     >
                       <MessageCircle size={16} aria-hidden="true" />
                       <span>{ui.shareWhatsApp}</span>

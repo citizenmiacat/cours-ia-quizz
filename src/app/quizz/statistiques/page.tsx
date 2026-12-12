@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
-import { getPublicSubmissions, getPublishedQuestionnaires } from '@/lib/data-service';
+import {
+  getPublicLinkClicks,
+  getPublicSubmissions,
+  getPublishedQuestionnaires,
+} from '@/lib/data-service';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { StatsDashboard } from '@/components/StatsDashboard';
 
@@ -16,9 +20,10 @@ export default async function QuizzStatistiquesPage({
   searchParams: Promise<{ slug?: string }>;
 }) {
   const { slug } = await searchParams;
-  const [questionnaires, submissions] = await Promise.all([
+  const [questionnaires, submissions, linkClicks] = await Promise.all([
     getPublishedQuestionnaires(),
     getPublicSubmissions(),
+    getPublicLinkClicks(),
   ]);
 
   return (
@@ -27,6 +32,7 @@ export default async function QuizzStatistiquesPage({
       initialSlug={slug}
       questionnaires={questionnaires}
       submissions={submissions}
+      linkClicks={linkClicks}
     />
   );
 }

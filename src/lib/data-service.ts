@@ -4,14 +4,18 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import {
   addLocalSubmissionComment,
   createLocalSubmission,
+  readLocalLinkClicks,
   readLocalSubmissions,
+  recordLocalLinkClick,
 } from '@/lib/local-store';
 import type {
   AnswerRecord,
   Language,
+  LinkClickSummary,
   Question,
   Questionnaire,
   SubmissionRecord,
+  TrackedLinkKey,
 } from '@/types/questionnaire';
 
 interface DbQuestionnaireRow {
@@ -238,4 +242,59 @@ export async function getPublicSubmissions(slug?: string): Promise<SubmissionRec
     comment: null,
     completedAt: row.completed_at,
   }));
+}
+
+interface DbLinkClickRow {
+  questionnaire_slug: string;
+  link_key: TrackedLinkKey;
+  click_count: number | string;
+}
+
+export async function recordLinkClick(input: {
+  questionnaireSlug: string;
+  linkKey: TrackedLinkKey;
+  linkUrl: string;
+  language: Language;
+}): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    await recordLocalLinkClick(input);
+    return;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase.rpc('record_link_click', {
+    p_questionnaire_slug: input.questionnaireSlug,
+    p_link_key: input.linkKey,
+    p_link_url: input.linkUrl,
+    p_language: input.language,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function getPublicLinkClicks(slug?: string): Promise<LinkClickSummary[]> {
+  if (!isSupabaseConfigured()) {
+    return readLocalLinkClicks(slug);
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase.rpc('get_public_link_clicks', {
+      p_slug: slug ?? null,
+    });
+
+    if (error || !Array.isArray(data)) {
+      return [];
+    }
+
+    return (data as DbLinkClickRow[]).map((row) => ({
+      questionnaireSlug: row.questionnaire_slug,
+      linkKey: row.link_key,
+      clickCount: Number(row.click_count) || 0,
+    }));
+  } catch {
+    return [];
+  }
 }

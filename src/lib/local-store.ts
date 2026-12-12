@@ -1,14 +1,29 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import type { AnswerRecord, Language, SubmissionRecord } from '@/types/questionnaire';
+import type {
+  AnswerRecord,
+  Language,
+  LinkClickSummary,
+  SubmissionRecord,
+  TrackedLinkKey,
+} from '@/types/questionnaire';
 
 interface StoredLocalSubmission extends SubmissionRecord {
   commentToken: string;
 }
 
+interface StoredLocalLinkClick {
+  questionnaireSlug: string;
+  linkKey: TrackedLinkKey;
+  linkUrl: string;
+  language: Language;
+  clickedAt: string;
+}
+
 const DATA_DIR = path.join(process.cwd(), '.data');
 const SUBMISSIONS_FILE = path.join(DATA_DIR, 'submissions.json');
+const LINK_CLICKS_FILE = path.join(DATA_DIR, 'link-clicks.json');
 
 function createInitialDemoSubmissions(): StoredLocalSubmission[] {
   const now = Date.now();
@@ -160,4 +175,51 @@ export async function addLocalSubmissionComment(
   target.comment = comment.trim().slice(0, 2000);
   await fs.writeFile(SUBMISSIONS_FILE, JSON.stringify(all, null, 2), 'utf8');
   return true;
+}
+
+async function ensureLinkClicksFile(): Promise<StoredLocalLinkClick[]> {
+  try {
+    const raw = await fs.readFile(LINK_CLICKS_FILE, 'utf8');
+    return JSON.parse(raw) as StoredLocalLinkClick[];
+  } catch {
+    return [];
+  }
+}
+
+export async function recordLocalLinkClick(input: {
+  questionnaireSlug: string;
+  linkKey: TrackedLinkKey;
+  linkUrl: string;
+  language: Language;
+}): Promise<void> {
+  const all = await ensureLinkClicksFile();
+  all.push({
+    questionnaireSlug: input.questionnaireSlug,
+    linkKey: input.linkKey,
+    linkUrl: input.linkUrl,
+    language: input.language,
+    clickedAt: new Date().toISOString(),
+  });
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(LINK_CLICKS_FILE, JSON.stringify(all, null, 2), 'utf8');
+}
+
+export async function readLocalLinkClicks(slug?: string): Promise<LinkClickSummary[]> {
+  const all = await ensureLinkClicksFile();
+  const filtered = slug ? all.filter((c) => c.questionnaireSlug === slug) : all;
+  const counts = new Map<string, LinkClickSummary>();
+  for (const item of filtered) {
+    const mapKey = `${item.questionnaireSlug}::${item.linkKey}`;
+    const existing = counts.get(mapKey);
+    if (existing) {
+      existing.clickCount += 1;
+    } else {
+      counts.set(mapKey, {
+        questionnaireSlug: item.questionnaireSlug,
+        linkKey: item.linkKey,
+        clickCount: 1,
+      });
+    }
+  }
+  return Array.from(counts.values());
 }

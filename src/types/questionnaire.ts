@@ -100,3 +100,17 @@ export interface QuestionStat {
   accuracyPercent: number;
   choiceDistribution: Record<string, number>;
 }
+
+export type TrackedLinkKey =
+  | 'rts_article'
+  | 'ofcs_guide'
+  | 'upcge_site'
+  | 'share_email'
+  | 'share_whatsapp'
+  | 'share_copy_link';
+
+export interface LinkClickSummary {
+  questionnaireSlug: string;
+  linkKey: TrackedLinkKey;
+  clickCount: number;
+}

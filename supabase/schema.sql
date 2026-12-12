@@ -192,3 +192,73 @@ $$;
 grant execute on function public.create_anonymous_submission(text, text, integer, integer, jsonb) to anon, authenticated;
 grant execute on function public.add_submission_comment(uuid, uuid, text) to anon, authenticated;
 grant execute on function public.get_public_submissions(text) to anon, authenticated;
+
+-- ============================================================================
+-- 4. Anonymous Link Click Tracking (External Resource Links + Share Buttons)
+-- ============================================================================
+
+create table if not exists public.link_clicks (
+  id uuid primary key default gen_random_uuid(),
+  questionnaire_slug text not null,
+  link_key text not null,
+  link_url text not null default '',
+  language text not null default 'fr' check (language in ('fr', 'en', 'es', 'it')),
+  clicked_at timestamptz not null default now()
+);
+
+create index if not exists idx_link_clicks_slug_key
+  on public.link_clicks (questionnaire_slug, link_key);
+
+alter table public.link_clicks enable row level security;
+
+drop policy if exists "Anyone can insert anonymous link clicks" on public.link_clicks;
+create policy "Anyone can insert anonymous link clicks"
+  on public.link_clicks for insert
+  to anon, authenticated
+  with check (true);
+
+create or replace function public.record_link_click(
+  p_questionnaire_slug text,
+  p_link_key text,
+  p_link_url text default '',
+  p_language text default 'fr'
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.link_clicks (questionnaire_slug, link_key, link_url, language)
+  values (
+    left(trim(p_questionnaire_slug), 100),
+    left(trim(p_link_key), 60),
+    left(trim(coalesce(p_link_url, '')), 500),
+    case when p_language in ('fr', 'en', 'es', 'it') then p_language else 'fr' end
+  );
+end;
+$$;
+
+create or replace function public.get_public_link_clicks(
+  p_slug text default null
+)
+returns table (
+  questionnaire_slug text,
+  link_key text,
+  click_count bigint
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select
+    lc.questionnaire_slug,
+    lc.link_key,
+    count(*)::bigint as click_count
+  from public.link_clicks lc
+  where p_slug is null or lc.questionnaire_slug = p_slug
+  group by lc.questionnaire_slug, lc.link_key;
+$$;
+
+grant execute on function public.record_link_click(text, text, text, text) to anon, authenticated;
+grant execute on function public.get_public_link_clicks(text) to anon, authenticated;
